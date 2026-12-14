@@ -1,6 +1,6 @@
 // Step H2: THE HOME SCREEN (the user, 2026-11-25: "we need the home screen of the app to either go to tissue lab or to culture dish").
 // A plain link (no URL options; or ?go=lab, its tissue-lab menu) starts THIS module instead of src/main.js (index.html): no GPU, no
-// simulation, only a page with the title, one line, and two big choices, drawn over a faint moire of two neon dot lattices whose angle
+// simulation, only a page with the title, one line, and three choices, drawn over a faint moire of two neon dot lattices whose angle
 // breathes slowly (two CSS layers, turned by the compositor; still with prefers-reduced-motion).
 //   CULTURE DISH  ?go=dish: index.html turns it into a random generated world (?terrain=kind&seed=N), as the plain link did before H2;
 //   TISSUE LAB    a menu of the hand-designed lab pieces (src/labs.js), each a card linking to its own options (?tissue=organ, ...).
@@ -73,7 +73,7 @@ function build() {
   root.id = 'home';
   root.append(motif());
 
-  // the start: title, line, two choices
+  // the start: title, line, three choices
   const start = el('main', 'home-start');
   const h1 = el('h1', 'home-title', 'Moiré cells');
   const line = el('p', 'home-line', DESC);
@@ -89,10 +89,15 @@ function build() {
   lab.dataset.go = 'lab';
   lab.append(glyph(LAB_GLYPH), el('b', '', 'Tissue lab'),
     el('span', '', 'Hand-designed tissues to poke: a muscle with its nerve, a limb that bends, a sheet that carries waves.'));
-  choices.append(dish, lab);
+  const pool = el('a', 'home-choice pool');
+  pool.href = linkTo('go=tidepool');
+  pool.dataset.go = 'tidepool';
+  pool.append(glyph('<circle cx="23" cy="16" r="11"/><circle class="g2" cx="25" cy="15" r="4"/><path d="M15 23Q12 36 3 30M19 26Q14 39 5 35M12 19Q9 30 3 24"/>'),
+    el('b', '', 'Tidepool'), el('span', '', 'Race four stem cells for fruit. Reverse the tide as their brains grow. Runs on CPU.'));
+  choices.append(dish, lab, pool);
   start.append(h1, line, choices);
   if (!navigator.gpu || NOGPU) {
-    start.append(el('p', 'home-note', 'This browser has no WebGPU, so the dish cannot run here: it needs Chrome or Edge, Firefox 141+ on Windows, or Safari 26. Each choice will say so.'));
+    start.append(el('p', 'home-note', 'Tidepool runs here. Culture dish and Tissue lab need WebGPU, which is unavailable in this browser.'));
   }
   const foot = el('p', 'home-foot');
   const open = el('a', '', 'the plain open dish');

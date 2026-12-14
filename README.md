@@ -5,13 +5,25 @@ artistic project inspired by science: nothing is scripted, behaviour emerges fro
 https://trbremm.github.io/moire-cells/ (WebGPU). The original CPU version is `reference/neon_organoid_cpu.html`; the steps
 below record how it grew.
 
+## Tidepool
+
+Choose **Tidepool** on the home screen or open `?go=tidepool`. Four stem cells race for the fruit marked by the odd signal.
+Drag fruit, tap a swimmer to inspect its brain, or flip the signals. All alike lets them wander.
+Try 4× speed for 30 seconds, then reverse the tide. Watch the drift error jump while old memories still steer.
+
+This CPU arena runs without WebGPU. It ports the Creepy Crawlers Tidepool experiment into the Moiré Cells launcher.
+A frozen eight-regulator circuit compares three Q1 flavours. Each swimmer grows up to 384 place memories that learn the local
+current from the difference between commanded and actual motion. Steering, growth timing and the three signal sources are supplied.
+The four swimmers do not divide. The full dish simulation, genetics and resource accounting stay in their own modes.
+See [Tidepool checks](EXPERIMENTS.md#tidepool) for the deterministic replay.
+
 ## Run it
 
 Online: **https://trbremm.github.io/moire-cells/** (GitHub Pages, published from `main`; give it a minute after a
 push). Some views to try: `?bio=0` (the loop alone, with exclusion), `?cells=10000&bio=0&excl=0&seed=3&change=1&side=1&partner=1`
 (step 8's curling waves); pick a spring in the toolbar (or press 2 or 3) and tap into the empty dish to drop a spring
 of atoms (step C3). On a phone, tap the dish with the toolbar's tools; everything else is in its panels.
-Since step H2 (2026-11-25) the plain link opens a HOME SCREEN with two choices, CULTURE DISH (a random generated world) and TISSUE LAB
+Since step H2 (2026-11-25) the plain link opens a HOME SCREEN with TIDEPOOL (the CPU nursery), CULTURE DISH (a random generated world) and TISSUE LAB
 (the hand-designed organ, limb, relay sheet, pili, linking); any link with options starts as before (see "Step H2: a home screen").
 Since the toy front (2026-11-22) a culture dish is a toy: a few big buttons, WORLDS and the terrain generators (try
 `?terrain=maze&seed=7`, or the dice); the developer toolbar is behind the gear (key D, `?dev=1`). See "The toy front: controls,

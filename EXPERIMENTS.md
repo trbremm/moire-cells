@@ -4249,3 +4249,18 @@ ANTAGONIST (`antagonist.json`): the flexor's poke 15.9 -> 32.6 degrees in 11 s; 
 - A limb is a balance of soft and hard parts: the soft muscle's own settling moves the joint as much as its twitch does. A cleaner joint
   would need a muscle that holds its length at rest (stiffer cells, or a tendon with slack) and something that pulls back (a working
   antagonist, or an elastic ligament).
+
+## Tidepool
+
+Run `node tools/tidepool.mjs` with Node 22.17 or newer. The test checks all 64 ordered three-bit transitions
+(480 ticks before the switch and 240 after), a live change of target, and three 7,200-tick races at 60 Hz
+with and without the learned correction. The reference is [the original CPU replay](experiments/conditions/tidepool/replay.json).
+The four swimmers each start with eight regulators and add one place unit every 18 ticks up to 384.
+All three seeds matched the original fruit counts (27, 30, 32 with correction and 25, 27, 27 without)
+and final-minute mean drift errors within 0.000001 arena pixels per second. Trajectories diverge after steering changes.
+These checks cover the CPU arena only. No WebGPU physics, division or resource ledgers run on this route.
+
+Chrome checks at [desktop](experiments/keep/tidepool/1280.png) and [phone](experiments/keep/tidepool/390.png)
+sizes covered the home link, lab and back, stamped module loading with `?go=tidepool&stamp=1&nogpu=1`,
+manual signals, selection, speed, pause, restart, tide reversal, touch placement and return home.
+Firefox also ran the stamped route and accepted a tide reversal.

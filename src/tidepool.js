@@ -1,7 +1,9 @@
-import { makeDish, step, embryo, current, TAU } from './tidepool-model.js';
+import { makeArena, addStem, sense, makeDish, step, embryo, current, TAU } from './tidepool-model.js';
 import { NEON } from './palette.js';
 
-document.title = 'Tidepool · Moiré Cells';
+const arena = new URLSearchParams(location.search).get('go') === 'embryo';
+const fresh = arena ? makeArena : makeDish;
+document.title = (arena ? 'Embryo arena' : 'Tidepool') + ' · Moiré Cells';
 const root = document.createElement('main');
 root.id = 'pool';
 root.innerHTML = `<style>
@@ -21,6 +23,10 @@ root.innerHTML = `<style>
 #pool button:hover,#pool button[aria-pressed=true],#pool #pause { color:var(--neon); border-color:var(--neon); background:#08242e }
 #pool section { border-bottom:1px solid var(--line); padding:0 0 12px; margin-bottom:16px }
 #pool #signals button,#pool #names button { flex:1; padding:10px 6px }
+#pool button:disabled { opacity:.45; cursor:default }
+#pool label { display:grid; grid-template-columns:68px 1fr 54px; margin:9px 0; align-items:center }
+#pool input { width:100%; accent-color:var(--neon) }
+#pool output { text-align:right }
 #pool #brain { margin:10px 0; cursor:auto; touch-action:auto }
 #pool #bar { padding:10px 0 }
 #pool #status,#pool #call { color:var(--epi); font:13px/1.6 var(--mono) }
@@ -54,15 +60,31 @@ root.innerHTML = `<style>
 <p>Each trip grows a private map. Every dot remembers a push of water at that spot. Bright dots are helping steer right now. Reverse the tide once the map fills up and watch the drift error jump as the old predictions fail.</p>
 <p>Four simulated cells, no division. Each keeps up to 384 memories. This CPU toy borrows the Moiré Cells signal rules and adds a steering reflex and a growing map.</p>
 </section></aside></div>`;
+if (arena) {
+  const find = id => root.querySelector(id);
+  find('h1').textContent = 'Embryo arena';
+  find('#pond').setAttribute('aria-label','Drag a cell or a beacon. Tap open water to add a stem.');
+  find('#auto').hidden = true;
+  find('aside p').textContent = 'Switch beacons on or off. Each swimmer hears the circles it enters.';
+  find('#reverse').insertAdjacentHTML('beforebegin',`
+    <label>Range <input type="range" min="40" max="460" step="5" id="range"><output id="radius"></output></label>
+    <label>Current <input type="range" min="0" max="2" step=".1" id="force"><output id="flow"></output></label>`);
+  find('#reverse').insertAdjacentHTML('afterend',' <button id="freeze">Freeze learning</button>');
+  find('#status').insertAdjacentHTML('afterend',`<nav><button id="forget">Clear map</button><button id="remove">Remove cell</button></nav>`);
+  find('#bar').insertAdjacentHTML('afterend',`<nav><button id="save">Checkpoint</button><button id="restore" disabled>Restore</button><button id="step">Step 1 tick</button><span id="saved"></span></nav>`);
+  find('section:last-child p').textContent = 'One signal draws the cell into a curl. Two push it out of the overlap. Three or none leave it exploring. The eight regulators take time to catch up.';
+  find('section:last-child p:last-child').textContent = 'Keep one to four swimmers. A checkpoint holds the arena until you reload. Restore pauses it. Try reversing the current with learning frozen, then restore and try with learning on.';
+}
 document.body.replaceChildren(root);
-document.body.dataset.stage = 'tidepool';
+document.body.dataset.stage = arena ? 'embryo' : 'tidepool';
 window.__moireBooted = true;
 
 const el = id => document.getElementById(id);
 const pond = el('pond'), ctx = pond.getContext('2d'), b = el('brain').getContext('2d');
 const colors = [4,2,1,5].map(i => NEON.job[i].join(','));
 const white = '226,248,255', letters = 'ABC';
-let d = makeDish(), chosen = 0, paused = false, speed = 1, drag = -1;
+let saved, moving=null;
+let d=fresh(), chosen = 0, paused = false, speed = 1, drag = -1;
 const tint = (rgb,a) => 'rgba('+rgb+','+a+')';
 
 function circle(g,x,y,r,color,fill=false) {
@@ -122,11 +144,17 @@ function draw() {
   ctx.lineWidth=1;
   tracers.forEach(([x,y,u,v],i)=>{
     const f=((t*.6+i*.618)%1)-.5;
-    const h=f*d.tide;
+    if(d.force===0)return;
+    const h=f*d.tide*(d.force??1);
     line(ctx,x+h*u,y+h*v,x+(h+.13)*u,y+(h+.13)*v,tint(white,.4*(1-4*f*f)));
   });
   d.fruit.forEach(({x,y,old,burst},i)=>{
-    const on=i===focus.target, age=d.tick-burst, col=NEON.core.join(',');
+    const on=arena ? d.word[i]==='1' : i===focus.target, age=d.tick-burst;
+    const col=arena ? NEON.band[i+1].join(',') : NEON.core.join(',');
+    if(arena && on){
+      circle(ctx,x,y,d.range,tint(col,.055),true);
+      circle(ctx,x,y,d.range,tint(col,.65));
+    }
     if (age<45) circle(ctx,...old,14+age,tint(col,1-age/45));
     halo(x,y,on?68:34,col,on?.58:.19);
     if (on) for (let k=0;k<2;k++)
@@ -175,7 +203,7 @@ function draw() {
       if(q) line(b,...q,x,y,tint(white,.34));
     }
   });
-  const col=colors[chosen];
+  const col=colors[focus.id];
   nodes.forEach(([x,y],i)=>{
     circle(b,x,y,9,tint(col,.12+.88*focus.g[i]),true);
     circle(b,x,y,9,tint(col,.8));
@@ -188,12 +216,28 @@ function draw() {
   }
   circle(b,129+focus.x*.22,17+focus.y*.23,7,tint(white,1));
   label(b,'Comparisons',60,156,12); label(b,'Current memory',218,156,12);
-  el('clock').textContent=Math.floor(t)+' s  ·  4 cells'
+  el('clock').textContent=(arena ? d.tick+' ticks' : Math.floor(t)+' s')+' · '+d.cells.length+(d.cells.length===1?' cell':' cells')
   el('count').textContent=(8+focus.units.length)+' / 392 units'
   el('who').textContent=focus.name
-  el('reads').textContent=d.word+' → '+focus.code
+  el('reads').textContent=sense(d,focus)+' → '+focus.code
   el('call').textContent=(focus.target<0?'Exploring':'Chasing '+letters[focus.target])+' · '+(d.auto?'next signal in '+Math.ceil(16-t%16)+' s':'manual signals')
   el('status').textContent=focus.meals+' fruit caught · '+focus.units.length+' memories · '+Math.round(focus.error)+' px/s drift error'
+  if(arena){
+    el('status').textContent=focus.units.length+' memories · '+Math.round(focus.error)+' px/s drift error'
+    el('call').textContent='Local input → comparisons · '+(d.frozen?'map frozen':'learning')
+    el('range').value=d.range
+    el('radius').textContent=d.range+' px'
+    el('force').value=d.force
+    el('flow').textContent=(d.tide*d.force).toFixed(1)+'×'
+    el('freeze').setAttribute('aria-pressed',d.frozen)
+    el('remove').disabled=d.cells.length===1
+    el('reverse').textContent='Reverse tide '+(d.tide>0?'↻':'↺')
+    el('pool-hint').textContent=d.cells.length===4?'Four-cell limit. Drag a cell or beacon.':'Drag cells or beacons. Tap open water to add a stem.'
+    Array.from(el('names').children).forEach((btn,i)=>{
+      btn.hidden=!d.cells[i]
+      if(d.cells[i])btn.textContent=d.cells[i].name
+    })
+  }
   Array.from(el('signals').children).forEach((btn,i)=>{
     btn.setAttribute('aria-pressed',i===3?d.auto:d.word[i]==='1')
     if(i<3)btn.textContent=letters[i]+' '+d.word[i]
@@ -203,7 +247,7 @@ function draw() {
 function toggle(){paused=!paused;el('pause').textContent=paused?'Resume':'Pause'}
 el('pause').onclick=toggle
 el('speed').onclick=()=>{speed=speed===4?1:speed*2;el('speed').textContent=speed+'× speed'}
-el('reset').onclick=()=>{d=makeDish();chosen=0;drag=-1;if(paused)toggle();el('reverse').textContent='Reverse tide ↻';draw()}
+el('reset').onclick=()=>{d=fresh();chosen=0;drag=-1;moving=null;acc=0;if(paused)toggle();el('reverse').textContent='Reverse tide ↻';draw()}
 el('reverse').onclick=()=>{d.tide*=-1;el('reverse').textContent='Reverse tide '+(d.tide>0?'↻':'↺');draw()}
 el('auto').onclick=()=>{d.auto=!d.auto;draw()}
 for(let i=0;i<4;i++){
@@ -212,27 +256,62 @@ for(let i=0;i<4;i++){
     d.auto=false;const w=d.word.split('');w[i]=1-w[i];d.word=w.join('');draw()
   }
 }
+if(arena){
+  for(const id of ['range','force']) el(id).oninput=e=>{d[id]=Number(e.target.value);draw()}
+  el('freeze').onclick=()=>{d.frozen=!d.frozen;draw()}
+  el('save').onclick=()=>{
+    saved=structuredClone({d,chosen})
+    el('saved').textContent='Saved tick '+d.tick
+    el('restore').disabled=false
+  }
+  el('restore').onclick=()=>{
+    if(!paused)toggle()
+    const restored=structuredClone(saved)
+    d=restored.d;chosen=restored.chosen
+    acc=0;moving=null;drag=-1;draw()
+  }
+  el('step').onclick=()=>{if(!paused)toggle();step(d);draw()}
+  el('forget').onclick=()=>{
+    Object.assign(d.cells[chosen],{units:[],dx:0,dy:0,correction:0})
+    draw()
+  }
+  el('remove').onclick=()=>{
+    if(d.cells.length>1)d.cells.splice(chosen,1)
+    chosen=0;moving=null;draw()
+  }
+}
 function point(e){
   const r=pond.getBoundingClientRect()
   return [(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*530/r.height]
 }
 pond.onpointerdown=e=>{
   const [x,y]=point(e),near=o=>Math.hypot(x-o.x,y-o.y)<31
+  if(arena){
+    const i=d.cells.findIndex(near)
+    if(i>=0){chosen=i;moving=d.cells[i]}
+    else moving=d.fruit.find(near)
+    if(!moving && d.cells.length<4){
+      addStem(d,x,y);chosen=d.cells.length-1;moving=d.cells[chosen]
+    }
+    if(moving){pond.setPointerCapture(e.pointerId);pond.onpointermove(e)}
+    return
+  }
   drag=d.fruit.findIndex(near)
   if(drag<0){
     const cell=d.cells.find(near)
-    if(cell){chosen=cell.id;draw();return}
+    if(cell){chosen=d.cells.indexOf(cell);draw();return}
     drag=d.cells[chosen].target
     if(drag<0)return
   }
   pond.setPointerCapture(e.pointerId);pond.onpointermove(e)
 }
 pond.onpointermove=e=>{
-  if(drag<0)return
+  if(!moving && drag<0)return
   const [x,y]=point(e)
-  Object.assign(d.fruit[drag],{x:Math.max(33,Math.min(x,767)),y:Math.max(33,Math.min(y,497))});draw()
+  if(moving?.trail)moving.trail.length=0
+  Object.assign(moving || d.fruit[drag],{x:Math.max(33,Math.min(x,767)),y:Math.max(33,Math.min(y,497))});draw()
 }
-pond.onlostpointercapture=()=>drag=-1
+pond.onlostpointercapture=()=>{drag=-1;moving=null}
 let prev=0,acc=0
 function frame(now){
   if(now-prev>=32){

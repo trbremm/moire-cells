@@ -490,7 +490,7 @@ body.home-on canvas#gpu { display: none; }
 .home-choice { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 18px 20px; min-height: 172px; box-sizing: border-box;
   background: rgba(5, 8, 13, 0.82); border: 1px solid rgba(24, 232, 255, 0.35); border-radius: 16px; color: var(--neon);
   box-shadow: 0 0 14px rgba(24, 232, 255, 0.10), inset 0 0 12px rgba(24, 232, 255, 0.06); transition: border-color 0.15s, box-shadow 0.15s; touch-action: manipulation; }
-.home-choice.pool { grid-column: 1 / -1; min-height: 0; padding: 14px; }
+.home-choice.pool { min-height: 0; padding: 14px; }
 .home-choice.pool svg { height: 36px; }
 .home-choice svg { width: 54px; height: 54px; filter: drop-shadow(0 0 4px var(--neon-a)); }
 .home-choice b { font-size: 17px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #effdff; text-shadow: 0 0 6px var(--neon-a); }
@@ -655,7 +655,7 @@ body.dev .icard { top: 14px; max-height: calc(100% - 28px - var(--ui-h, 60px)); 
 <script>
 // THE HOME SCREEN (step H2, 2026-11-25; the user: "we need the home screen of the app to either go to tissue lab or to culture dish"). A
 // plain link (NO URL options at all) opens the home screen (src/home.js instead of src/main.js: no GPU, no simulation): the title, one
-// line and three choices, TIDEPOOL (?go=tidepool), CULTURE DISH (?go=dish) and TISSUE LAB (?go=lab, the lab's menu). ?go=dish is a FRESH LOAD (as the plain link was
+// line and four choices, EMBRYO ARENA (?go=embryo), TIDEPOOL (?go=tidepool), CULTURE DISH (?go=dish) and TISSUE LAB (?go=lab, the lab's menu). ?go=dish is a FRESH LOAD (as the plain link was
 // from 2026-11-23 to H2): a GENERATED WORLD (with carbon on the open dish is weak, the worlds grow well), a kind picked at random from the
 // ones that look good from the first seconds and grow, on a wide or a tall screen, with a random seed. The address becomes
 // ?terrain=kind&seed=N (plus any other option given with go=dish) BEFORE any module reads it, so the page is exactly that link (share and
@@ -686,7 +686,7 @@ body.dev .icard { top: 14px; max-height: calc(100% - 28px - var(--ui-h, 60px)); 
 (function () {
   function start(src) { var s = document.createElement('script'); s.type = 'module'; s.src = src; document.body.appendChild(s); }
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]stamp=1/.test(location.search);
-  var entry = new URLSearchParams(location.search).get('go') === 'tidepool' ? 'src/tidepool.js'
+  var entry = ['embryo', 'tidepool'].includes(new URLSearchParams(location.search).get('go')) ? 'src/tidepool.js'
     : window.__moireHome ? 'src/home.js' : 'src/main.js';   // (step H2: the home screen starts its own small module, no simulation)
   if (local || location.protocol === 'file:' || !window.fetch) { start(entry); return; }
   fetch('version.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })

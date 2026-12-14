@@ -4264,3 +4264,11 @@ Chrome checks at [desktop](experiments/keep/tidepool/1280.png) and [phone](exper
 sizes covered the home link, lab and back, stamped module loading with `?go=tidepool&stamp=1&nogpu=1`,
 manual signals, selection, speed, pause, restart, tide reversal, touch placement and return home.
 Firefox also ran the stamped route and accepted a tide reversal.
+
+## Embryo arena
+
+Run `node tools/embryo.mjs`. Starting from tick 600, two copies produced identical states over 1,200 ticks
+after a tide reversal. Freezing the map kept all stored weights fixed and changed the paths. All four active
+maps reached 384 units by tick 7,800. The race replay still matched. Chrome [desktop](experiments/keep/tidepool/arena-1280.png)
+and [mobile layout](experiments/keep/tidepool/arena-390.png) checks covered both entries, touch placement, removal,
+pause, single stepping, range adjustment and checkpoint restoration.

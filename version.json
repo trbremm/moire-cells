@@ -30,7 +30,7 @@
   "src/hardlight.js": "4bd7bb42b5",
   "src/harmonic.js": "069b4abea6",
   "src/heat.js": "20f4331a48",
-  "src/home.js": "0e672b39e5",
+  "src/home.js": "a92426dade",
   "src/inspect.js": "f7613e147f",
   "src/inspectcard.js": "73efc8114f",
   "src/ions.js": "0eabb725c4",
@@ -67,8 +67,8 @@
   "src/stir.js": "d0402172d9",
   "src/tendrils.js": "ca69c8cd02",
   "src/terrain.js": "07210d72d5",
-  "src/tidepool-model.js": "5343a4ece4",
-  "src/tidepool.js": "6e7032fee1",
+  "src/tidepool-model.js": "6b14be15a8",
+  "src/tidepool.js": "0e343b73c7",
   "src/tissues.js": "e6f57ab5b8",
   "src/toy.js": "8163db7a08",
   "src/ui.js": "83b9a56011",
@@ -80,5 +80,5 @@
   "src/whole.js": "370560f882",
   "src/zoo.js": "e46a2510c2"
  },
- "v": "5a66b33b85"
+ "v": "fb0111409c"
 }

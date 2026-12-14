@@ -39,9 +39,9 @@ function current(x,y,tide){
 }
 // Sparse spatial basis. Each new unit is centred on a visited place.
 // A cell learns the difference between its commanded and actual velocity.
-function adapt(c,tick,muted){
+function adapt(c,tick,muted,frozen){
   const a=c.units
-  if(tick%18===0 && a.length<limit)
+  if(!frozen && tick%18===0 && a.length<limit)
     a.push({x:c.x,y:c.y,u:0,v:0,w:0})
   let total=.08,u=0,v=0
   for(const p of a){
@@ -55,14 +55,43 @@ function adapt(c,tick,muted){
   c.dy=muted?0:v/total
   c.correction=Math.hypot(c.dx,c.dy)
 }
+// The arena uses stationary, individually switchable sources. Unlike the race,
+// every cell receives a different word according to its own location.
+export function makeArena() {
+  const d = makeDish();
+  delete d.rand; // No respawning fruit. The entire arena can be cloned for replay.
+  d.cells.length = 2;
+  d.fruit = [[260,195],[540,195],[400,365]].map(([x,y])=>({x,y,burst:-100}));
+  return Object.assign(d,{arena:true,auto:false,word:'111',range:190,force:1,frozen:false});
+}
+
+export function addStem(d,x,y) {
+  if (!d.arena || d.cells.length >= 4) return;
+  const c = makeDish().cells.find(stem => !d.cells.some(o=>o.id===stem.id));
+  d.cells.push(Object.assign(c,{x,y}));
+}
+
+export function sense(d,c) {
+  if (!d.arena) return d.word;
+  return d.fruit.map((f,i)=>Math.hypot(c.x-f.x,c.y-f.y)<=d.range ? d.word[i] : '0').join('');
+}
+
 function step(d){
   const t=++d.tick
   if(d.auto && t%960===0)d.word=['100','010','001','011','101','110'][Math.floor(t/960)%6]
   for(const c of d.cells){
-    c.target=listen(c,d.word)
-    if(t%3===0)adapt(c,t,d.muted)
+    const word=sense(d,c)
+    c.target=listen(c,word)
+    if(t%3===0)adapt(c,t,d.muted,d.frozen)
     const f=d.fruit[c.target]
-    if(f)c.angle=Math.atan2(f.y-c.y,f.x-c.x)+.19*Math.sin(t*.046+c.id*2)
+    // Steer only to a sensed beacon. If two are heard, head out of their overlap.
+    const repel=d.arena && f && word[c.target]==='0'
+    if(repel){
+      const heard=d.fruit.filter((_,i)=>word[i]==='1')
+      if(heard.length) c.angle=Math.atan2(c.y-heard.reduce((s,p)=>s+p.y,0)/heard.length,
+                                         c.x-heard.reduce((s,p)=>s+p.x,0)/heard.length)
+    }
+    else if(f)c.angle=Math.atan2(f.y-c.y,f.x-c.x)+(d.arena?1.12:0)+.19*Math.sin(t*.046+c.id*2)
     else c.angle+=.018*(c.id%2?1:-1)
     const speed=f?66+c.id*2:22
     let ux=speed*Math.cos(c.angle)-c.dx,uy=speed*Math.sin(c.angle)-c.dy
@@ -72,21 +101,21 @@ function step(d){
     }
     const scale=Math.max(1,Math.hypot(ux,uy)/118)
     ux/=scale;uy/=scale
-    const [fx,fy]=current(c.x,c.y,d.tide)
+    const [fx,fy]=current(c.x,c.y,d.tide*(d.force??1))
     const ox=c.x,oy=c.y
     c.x+=(ux+fx)/60;c.y+=(uy+fy)/60
     const mx=(c.x-ox)*60-ux,my=(c.y-oy)*60-uy
     c.vx=ux+mx;c.vy=uy+my
     c.error=Math.hypot(mx-c.dx,my-c.dy)
     if(t%3===0){
-      for(const p of c.units)if(p.w){
+      if(!d.frozen)for(const p of c.units)if(p.w){
         p.u+=.19*p.w*(mx-p.u)
         p.v+=.19*p.w*(my-p.v)
       }
       c.trail.push([c.x,c.y]);if(c.trail.length>48)c.trail.shift()
     }
     c.x=Math.max(23,Math.min(777,c.x));c.y=Math.max(23,Math.min(507,c.y))
-    if(f && Math.hypot(f.x-c.x,f.y-c.y)<29){
+    if(!d.arena && f && Math.hypot(f.x-c.x,f.y-c.y)<29){
       c.meals++;c.last=t;f.burst=t;f.old=[f.x,f.y]
       for(let j=0;j<20;j++){
         f.x=64+d.rand()*672;f.y=60+d.rand()*410
